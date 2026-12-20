@@ -5,7 +5,6 @@ import {
   CheckSquare,
   GraduationCap,
   Briefcase,
-  BadgeCheck,
   MessageSquare,
   Trophy,
   Users,
@@ -23,7 +22,6 @@ export const BEGINNER_NAV = [
   { id: "checklist", label: "Checklist", icon: CheckSquare },
   { id: "courses", label: "Courses", icon: GraduationCap },
   { id: "openings", label: "Openings", icon: Briefcase },
-  { id: "profile", label: "Profile", icon: BadgeCheck },
   { id: "contribution", label: "Contribution", icon: MessageSquare },
   { id: "quiz", label: "Quiz", icon: Trophy },
   { id: "community", label: "Community", icon: Users },
@@ -31,7 +29,6 @@ export const BEGINNER_NAV = [
 
 export const VETERAN_NAV = [
   { id: "openings", label: "Openings", icon: Briefcase },
-  { id: "profile", label: "Profile", icon: BadgeCheck },
   { id: "collaboration", label: "Collaboration", icon: MessageSquare },
   { id: "quiz", label: "Quiz", icon: Trophy },
   { id: "community", label: "Community", icon: Users },
@@ -91,15 +88,22 @@ export const AppShell: React.FC<AppShellProps> = ({
         <div className="flex flex-col gap-6">
           <div className="px-2 pt-1 flex flex-col gap-4">
             <span className="font-display font-bold text-lg text-primary tracking-tight">PlacementPro</span>
-            <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onSelectNav("profile")}
+              title="Edit Profile Details"
+              className={`w-full text-left flex items-center gap-2 p-2 rounded-[10px] transition-colors duration-150 ${
+                activeNav === "profile" ? "bg-primary-soft ring-1 ring-primary/30" : "hover:bg-surface-low"
+              }`}
+            >
               <div className="w-9 h-9 rounded-full bg-surface-low text-outline flex items-center justify-center shrink-0">
                 <User className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex flex-col">
                 <span className="text-[13px] font-medium text-on-surface truncate">{user.full_name}</span>
-                <span className="text-xs text-outline capitalize">{user.role || "beginner"}</span>
+                <span className="text-xs text-outline capitalize">{user.role || "beginner"} · Edit Profile</span>
               </div>
-            </div>
+            </button>
           </div>
 
           <nav aria-label="Dashboard Navigation" className="flex flex-col gap-1">
@@ -125,7 +129,19 @@ export const AppShell: React.FC<AppShellProps> = ({
           </nav>
         </div>
 
-        <div className="pt-4 border-t border-outline-variant">
+        <div className="pt-4 border-t border-outline-variant flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => onSelectNav("credits")}
+            className={`w-full flex items-center gap-2.5 px-4 py-2 rounded-[10px] text-sm font-medium transition-colors duration-150 ${
+              activeNav === "credits"
+                ? "bg-primary-soft text-primary font-semibold"
+                : "text-on-surface-variant hover:bg-surface-low"
+            }`}
+          >
+            <Trophy className="w-4 h-4 shrink-0" />
+            <span>Credits</span>
+          </button>
           <button
             type="button"
             onClick={onLogout}

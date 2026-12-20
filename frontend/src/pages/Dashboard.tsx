@@ -576,94 +576,107 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav }) => {
           )}
         </div>
 
-        {/* Component 1: Editable Profile-Autofilled Job Application Form */}
+        {/* Component 1: Editable Profile-Autofilled Job Application Dialog */}
         {activeJobApply && (
-          <form
-            onSubmit={submitJobApplication}
-            className="border border-primary rounded-2xl p-6 bg-surface space-y-4"
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="job-apply-dialog-title"
+            className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-6"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-medium text-primary">Job Application</span>
-                <h2 className="font-display text-lg font-bold text-on-surface">
-                  Apply for {activeJobApply.title} at {activeJobApply.company}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveJobApply(null)}
-                className="text-xs font-medium text-outline hover:text-on-surface"
-              >
-                Cancel
-              </button>
+            <div className="w-full max-w-xl bg-surface-card border border-outline-variant rounded-2xl p-6 shadow-xl">
+              <form onSubmit={submitJobApplication} className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-medium text-primary">Job Application</span>
+                    <h2 id="job-apply-dialog-title" className="font-display text-lg font-bold text-on-surface">
+                      Apply for {activeJobApply.title} at {activeJobApply.company}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveJobApply(null)}
+                    className="text-xs font-medium text-outline hover:text-on-surface"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <p className="text-xs bg-primary-soft text-primary px-3 py-2 rounded-[10px]">
+                  Auto-filled from your Profile details. You can edit any field below before submitting.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={jobAppForm.fullName}
+                    onChange={(e) => setJobAppForm({ ...jobAppForm, fullName: e.target.value })}
+                    placeholder="Full Name *"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={jobAppForm.email}
+                    onChange={(e) => setJobAppForm({ ...jobAppForm, email: e.target.value })}
+                    placeholder="Email *"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    value={jobAppForm.phone}
+                    onChange={(e) => setJobAppForm({ ...jobAppForm, phone: e.target.value })}
+                    placeholder="Phone *"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={jobAppForm.location}
+                    onChange={(e) => setJobAppForm({ ...jobAppForm, location: e.target.value })}
+                    placeholder="Location (City, Country)"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="url"
+                    value={jobAppForm.linkedin}
+                    onChange={(e) => setJobAppForm({ ...jobAppForm, linkedin: e.target.value })}
+                    placeholder="LinkedIn URL"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={jobAppForm.resume}
+                    onChange={(e) => setJobAppForm({ ...jobAppForm, resume: e.target.value })}
+                    placeholder="Resume filename or Portfolio URL *"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={jobAppForm.note}
+                  onChange={(e) => setJobAppForm({ ...jobAppForm, note: e.target.value })}
+                  placeholder="Cover note or relevant projects..."
+                  className="w-full px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                />
+                <div className="flex justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveJobApply(null)}
+                    className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-[10px] bg-primary text-white text-sm font-semibold hover:bg-primary-container"
+                  >
+                    Submit Application
+                  </button>
+                </div>
+              </form>
             </div>
-            <p className="text-xs bg-primary-soft text-primary px-3 py-2 rounded-[10px]">
-              Auto-filled from your Profile details. You can edit any field below before submitting.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input
-                type="text"
-                required
-                value={jobAppForm.fullName}
-                onChange={(e) => setJobAppForm({ ...jobAppForm, fullName: e.target.value })}
-                placeholder="Full Name *"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="email"
-                required
-                value={jobAppForm.email}
-                onChange={(e) => setJobAppForm({ ...jobAppForm, email: e.target.value })}
-                placeholder="Email *"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="tel"
-                required
-                value={jobAppForm.phone}
-                onChange={(e) => setJobAppForm({ ...jobAppForm, phone: e.target.value })}
-                placeholder="Phone *"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="text"
-                value={jobAppForm.location}
-                onChange={(e) => setJobAppForm({ ...jobAppForm, location: e.target.value })}
-                placeholder="Location (City, Country)"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="url"
-                value={jobAppForm.linkedin}
-                onChange={(e) => setJobAppForm({ ...jobAppForm, linkedin: e.target.value })}
-                placeholder="LinkedIn URL"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="text"
-                required
-                value={jobAppForm.resume}
-                onChange={(e) => setJobAppForm({ ...jobAppForm, resume: e.target.value })}
-                placeholder="Resume filename or Portfolio URL *"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-            </div>
-            <textarea
-              rows={2}
-              value={jobAppForm.note}
-              onChange={(e) => setJobAppForm({ ...jobAppForm, note: e.target.value })}
-              placeholder="Cover note or relevant projects..."
-              className="w-full px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-            />
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                className="px-6 py-2.5 rounded-[10px] bg-primary text-white text-sm font-semibold hover:bg-primary-container"
-              >
-                Submit Application
-              </button>
-            </div>
-          </form>
+          </div>
         )}
       </section>
     );
@@ -864,71 +877,90 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav }) => {
           ))}
         </div>
 
-        {/* Editable Collaboration Application Form */}
+        {/* Editable Collaboration Application Dialog */}
         {activeCollabApply && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setCollabProjects((prev) =>
-                prev.map((p) => (p.id === activeCollabApply.id ? { ...p, applied: true } : p))
-              );
-              setActiveCollabApply(null);
-            }}
-            className="border border-primary rounded-2xl p-6 bg-surface space-y-4"
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="collab-apply-dialog-title"
+            className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-6"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-on-surface">
-                Collaborate on {activeCollabApply.name}
-              </h3>
-              <button type="button" onClick={() => setActiveCollabApply(null)} className="text-xs text-outline">
-                Cancel
-              </button>
+            <div className="w-full max-w-xl bg-surface-card border border-outline-variant rounded-2xl p-6 shadow-xl">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setCollabProjects((prev) =>
+                    prev.map((p) => (p.id === activeCollabApply.id ? { ...p, applied: true } : p))
+                  );
+                  setActiveCollabApply(null);
+                }}
+                className="space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 id="collab-apply-dialog-title" className="font-display text-lg font-bold text-on-surface">
+                    Collaborate on {activeCollabApply.name}
+                  </h3>
+                  <button type="button" onClick={() => setActiveCollabApply(null)} className="text-xs text-outline hover:text-on-surface">
+                    Cancel
+                  </button>
+                </div>
+                <p className="text-xs bg-primary-soft text-primary px-3 py-2 rounded-[10px]">
+                  Auto-filled from your Profile details. You can edit any field below before submitting.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={collabAppForm.fullName}
+                    onChange={(e) => setCollabAppForm({ ...collabAppForm, fullName: e.target.value })}
+                    placeholder="Full Name *"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={collabAppForm.email}
+                    onChange={(e) => setCollabAppForm({ ...collabAppForm, email: e.target.value })}
+                    placeholder="Email *"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="url"
+                    value={collabAppForm.github}
+                    onChange={(e) => setCollabAppForm({ ...collabAppForm, github: e.target.value })}
+                    placeholder="GitHub URL"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                  <input
+                    type="url"
+                    value={collabAppForm.linkedin}
+                    onChange={(e) => setCollabAppForm({ ...collabAppForm, linkedin: e.target.value })}
+                    placeholder="LinkedIn URL"
+                    className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={collabAppForm.note}
+                  onChange={(e) => setCollabAppForm({ ...collabAppForm, note: e.target.value })}
+                  placeholder="How would you like to contribute?"
+                  className="w-full px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+                />
+                <div className="flex justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCollabApply(null)}
+                    className="px-4 py-2 rounded-[10px] border border-outline-variant text-sm font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="px-5 py-2 rounded-[10px] bg-primary text-white text-sm font-semibold hover:bg-primary-container">
+                    Submit Request
+                  </button>
+                </div>
+              </form>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input
-                type="text"
-                required
-                value={collabAppForm.fullName}
-                onChange={(e) => setCollabAppForm({ ...collabAppForm, fullName: e.target.value })}
-                placeholder="Full Name *"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="email"
-                required
-                value={collabAppForm.email}
-                onChange={(e) => setCollabAppForm({ ...collabAppForm, email: e.target.value })}
-                placeholder="Email *"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="url"
-                value={collabAppForm.github}
-                onChange={(e) => setCollabAppForm({ ...collabAppForm, github: e.target.value })}
-                placeholder="GitHub URL"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-              <input
-                type="url"
-                value={collabAppForm.linkedin}
-                onChange={(e) => setCollabAppForm({ ...collabAppForm, linkedin: e.target.value })}
-                placeholder="LinkedIn URL"
-                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-              />
-            </div>
-            <textarea
-              rows={2}
-              value={collabAppForm.note}
-              onChange={(e) => setCollabAppForm({ ...collabAppForm, note: e.target.value })}
-              placeholder="How would you like to contribute?"
-              className="w-full px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
-            />
-            <div className="flex justify-end">
-              <button type="submit" className="px-5 py-2 rounded-[10px] bg-primary text-white text-sm font-semibold">
-                Submit Request
-              </button>
-            </div>
-          </form>
+          </div>
         )}
 
         {/* Post Project for Collaboration Modal */}
@@ -1024,6 +1056,95 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav }) => {
             </div>
           </div>
         )}
+      </section>
+    );
+  }
+
+  if (activeNav === "credits") {
+    const domainList =
+      user.domain_credits && Object.keys(user.domain_credits).length > 0
+        ? Object.keys(user.domain_credits)
+        : user.domains.length > 0
+        ? user.domains
+        : ["Machine Learning", "Web Development"];
+
+    const creditRows = [
+      { key: "quiz" as const, label: "Quiz Credits", totalFallback: user.quiz_credits ?? 0 },
+      { key: "collaboration" as const, label: "Collaboration Credits", totalFallback: user.collaboration_credits ?? 0 },
+      { key: "project" as const, label: "Project Credits", totalFallback: user.project_credits ?? 0 },
+    ];
+
+    const getCellValue = (domain: string, key: "quiz" | "collaboration" | "project") => {
+      return user.domain_credits?.[domain]?.[key] ?? 0;
+    };
+
+    return (
+      <section className="bg-surface-card border border-outline-variant rounded-2xl p-6 shadow-card flex flex-col gap-5">
+        <header>
+          <h1 className="font-display text-[22px] font-bold text-on-surface">Credits Breakdown</h1>
+          <p className="text-sm text-on-surface-variant">
+            Domain-wise breakdown of your Quiz, Collaboration, and Project credits.
+          </p>
+        </header>
+
+        <div className="overflow-x-auto border border-outline-variant rounded-[10px]">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-surface-low border-b border-outline-variant">
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Credit Type
+                </th>
+                {domainList.map((domain) => (
+                  <th
+                    key={domain}
+                    className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-on-surface"
+                  >
+                    {domain}
+                  </th>
+                ))}
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-primary">
+                  Total
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant text-sm">
+              {creditRows.map((row) => {
+                const rowSum = domainList.reduce((acc, d) => acc + getCellValue(d, row.key), 0);
+                const displayTotal = rowSum > 0 ? rowSum : row.totalFallback;
+                return (
+                  <tr key={row.key} className="hover:bg-surface-low/50">
+                    <td className="py-3 px-4 font-medium text-on-surface">{row.label}</td>
+                    {domainList.map((domain) => (
+                      <td key={domain} className="py-3 px-4 font-mono tabular-nums text-on-surface-variant">
+                        {getCellValue(domain, row.key)}
+                      </td>
+                    ))}
+                    <td className="py-3 px-4 font-mono font-semibold tabular-nums text-primary">
+                      {displayTotal}
+                    </td>
+                  </tr>
+                );
+              })}
+              <tr className="bg-primary-soft/40 font-semibold">
+                <td className="py-3 px-4 text-on-surface">Total</td>
+                {domainList.map((domain) => {
+                  const colSum = creditRows.reduce((acc, r) => acc + getCellValue(domain, r.key), 0);
+                  return (
+                    <td key={domain} className="py-3 px-4 font-mono tabular-nums text-on-surface">
+                      {colSum}
+                    </td>
+                  );
+                })}
+                <td className="py-3 px-4 font-mono tabular-nums text-primary">
+                  {creditRows.reduce((acc, r) => {
+                    const rowSum = domainList.reduce((s, d) => s + getCellValue(d, r.key), 0);
+                    return acc + (rowSum > 0 ? rowSum : r.totalFallback);
+                  }, 0)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     );
   }
