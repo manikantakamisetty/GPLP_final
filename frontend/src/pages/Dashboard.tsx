@@ -56,7 +56,87 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav }) => {
   const [courseSearch, setCourseSearch] = useState("");
   const [jobSearch, setJobSearch] = useState("");
   const [appliedJobs, setAppliedJobs] = useState<string[]>([]);
+  const [activeJobApply, setActiveJobApply] = useState<{ id: string; title: string; company: string } | null>(null);
+  const [jobAppForm, setJobAppForm] = useState({
+    fullName: user.full_name || "",
+    email: user.email || "",
+    phone: "",
+    location: "",
+    linkedin: "",
+    resume: "",
+    note: "",
+  });
+
+  // Profile state (shared for auto-filling job & collaboration applications)
+  const [profileDetails, setProfileDetails] = useState({
+    fullName: user.full_name || "",
+    email: user.email || "",
+    phone: "",
+    portfolio: "",
+    headline: "",
+    github: "",
+    linkedin: "",
+    location: "",
+    resumeName: "",
+  });
   const [profileSaved, setProfileSaved] = useState(false);
+
+  // Component 3: Filters (Domain, Credit Scope, Project/Collaboration/Quiz Credits, Experience)
+  const [filterDomain, setFilterDomain] = useState("all");
+  const [filterCreditScope, setFilterCreditScope] = useState<"all" | "domain">("all");
+  const [minProjectCredits, setMinProjectCredits] = useState(0);
+  const [minCollabCredits, setMinCollabCredits] = useState(0);
+  const [minQuizCredits, setMinQuizCredits] = useState(0);
+  const [filterExperience, setFilterExperience] = useState("all");
+
+  // Collaboration / Contribution state
+  const [collabSearch, setCollabSearch] = useState("");
+  const [collabModalOpen, setCollabModalOpen] = useState(false);
+  const [collabProjects, setCollabProjects] = useState([
+    {
+      id: "c1",
+      name: "OpenPlacement AI",
+      domain: "Machine Learning",
+      requirements: "Python, FastAPI, RAG",
+      desc: "AI resume scorer and interview prep tracker for campus placements.",
+      github: "https://github.com/example/openplacement-ai",
+      minProject: 10,
+      minCollab: 5,
+      minQuiz: 5,
+      experience: "Intern / 0-1 yrs",
+      applied: false,
+    },
+    {
+      id: "c2",
+      name: "SmartCampus Portal",
+      domain: "Web Development",
+      requirements: "React, TypeScript, Supabase",
+      desc: "Student study group scheduler and peer resource sharing hub.",
+      github: "https://github.com/example/smartcampus",
+      minProject: 0,
+      minCollab: 0,
+      minQuiz: 5,
+      experience: "1-3 yrs",
+      applied: false,
+    },
+  ]);
+  const [newCollab, setNewCollab] = useState({
+    name: "",
+    domain: "Web Development",
+    requirements: "",
+    desc: "",
+    github: "",
+    experience: "Intern / 0-1 yrs",
+  });
+  const [activeCollabApply, setActiveCollabApply] = useState<{ id: string; name: string } | null>(null);
+  const [collabAppForm, setCollabAppForm] = useState({
+    fullName: user.full_name || "",
+    email: user.email || "",
+    github: "",
+    linkedin: "",
+    note: "",
+  });
+
   const [quizTopic, setQuizTopic] = useState<string | null>(null);
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
   const [communityModal, setCommunityModal] = useState(false);
@@ -286,49 +366,305 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav }) => {
   }
 
   if (activeNav === "openings") {
-    const jobs = (user.role === "veteran"
+    const allJobs = (user.role === "veteran"
       ? [
-          { id: "j1", title: "Senior Full Stack Engineer", meta: "TechNova Labs · Bengaluru, IN · ₹18 LPA" },
-          { id: "j2", title: "Machine Learning Lead", meta: "DataPulse AI · Hyderabad, IN · ₹24 LPA" },
+          {
+            id: "j1",
+            title: "Senior Full Stack Engineer",
+            company: "TechNova Labs",
+            meta: "TechNova Labs · Bengaluru, IN · ₹18 LPA",
+            domain: "Web Development",
+            experience: "3+ yrs",
+            reqProject: 10,
+            reqCollab: 10,
+            reqQuiz: 10,
+          },
+          {
+            id: "j2",
+            title: "Machine Learning Lead",
+            company: "DataPulse AI",
+            meta: "DataPulse AI · Hyderabad, IN · ₹24 LPA",
+            domain: "Machine Learning",
+            experience: "3+ yrs",
+            reqProject: 20,
+            reqCollab: 10,
+            reqQuiz: 10,
+          },
         ]
       : [
-          { id: "j1", title: "Frontend Developer Intern", meta: "TechNova Labs · Bengaluru, IN · ₹25,000 / mo" },
-          { id: "j2", title: "Junior Machine Learning Engineer", meta: "DataPulse AI · Hyderabad, IN · ₹6.5 LPA" },
+          {
+            id: "j1",
+            title: "Frontend Developer Intern",
+            company: "TechNova Labs",
+            meta: "TechNova Labs · Bengaluru, IN · ₹25,000 / mo",
+            domain: "Web Development",
+            experience: "Intern / 0-1 yrs",
+            reqProject: 0,
+            reqCollab: 0,
+            reqQuiz: 5,
+          },
+          {
+            id: "j2",
+            title: "Junior Machine Learning Engineer",
+            company: "DataPulse AI",
+            meta: "DataPulse AI · Hyderabad, IN · ₹6.5 LPA",
+            domain: "Machine Learning",
+            experience: "1-3 yrs",
+            reqProject: 15,
+            reqCollab: 5,
+            reqQuiz: 5,
+          },
         ]
-    ).filter((j) => j.title.toLowerCase().includes(jobSearch.toLowerCase()));
+    );
+
+    const jobs = allJobs.filter((j) => {
+      const matchesSearch =
+        j.title.toLowerCase().includes(jobSearch.toLowerCase()) ||
+        j.meta.toLowerCase().includes(jobSearch.toLowerCase());
+      const matchesDomain = filterDomain === "all" || j.domain === filterDomain;
+      const matchesExp = filterExperience === "all" || j.experience === filterExperience;
+      const matchesCredits =
+        j.reqProject >= minProjectCredits &&
+        j.reqCollab >= minCollabCredits &&
+        j.reqQuiz >= minQuizCredits;
+      return matchesSearch && matchesDomain && matchesExp && matchesCredits;
+    });
+
+    const openJobApplication = (job: { id: string; title: string; company: string }) => {
+      setActiveJobApply(job);
+      setJobAppForm({
+        fullName: profileDetails.fullName || user.full_name || "",
+        email: profileDetails.email || user.email || "",
+        phone: profileDetails.phone || "",
+        location: profileDetails.location || "",
+        linkedin: profileDetails.linkedin || "",
+        resume: profileDetails.resumeName || profileDetails.portfolio || "",
+        note: "",
+      });
+    };
+
+    const submitJobApplication = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!activeJobApply) return;
+      setAppliedJobs((prev) => (prev.includes(activeJobApply.id) ? prev : [...prev, activeJobApply.id]));
+      setActiveJobApply(null);
+    };
 
     return (
       <section className="bg-surface-card border border-outline-variant rounded-2xl p-6 shadow-card flex flex-col gap-5">
         <h1 className="font-display text-[22px] font-bold text-on-surface">Job Openings Near You</h1>
-        <input
-          type="search"
-          value={jobSearch}
-          onChange={(e) => setJobSearch(e.target.value)}
-          placeholder="Enter your address/city or role..."
-          className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
-        />
+
+        {/* Component 3: Search + Multi-criteria Filters */}
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <input
+            type="search"
+            value={jobSearch}
+            onChange={(e) => setJobSearch(e.target.value)}
+            placeholder="Search role or city..."
+            className="md:col-span-2 px-3 py-2 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <select
+            aria-label="Filter by Domain"
+            value={filterDomain}
+            onChange={(e) => setFilterDomain(e.target.value)}
+            className="px-3 py-2 rounded-[10px] border border-outline-variant text-sm bg-surface-card"
+          >
+            <option value="all">All Domains</option>
+            <option value="Web Development">Web Development</option>
+            <option value="Machine Learning">Machine Learning</option>
+          </select>
+          <select
+            aria-label="Filter by Experience"
+            value={filterExperience}
+            onChange={(e) => setFilterExperience(e.target.value)}
+            className="px-3 py-2 rounded-[10px] border border-outline-variant text-sm bg-surface-card"
+          >
+            <option value="all">All Experience</option>
+            <option value="Intern / 0-1 yrs">Intern / 0-1 yrs</option>
+            <option value="1-3 yrs">1-3 yrs</option>
+            <option value="3+ yrs">3+ yrs</option>
+          </select>
+          <select
+            aria-label="Credit Scope"
+            value={filterCreditScope}
+            onChange={(e) => setFilterCreditScope(e.target.value as "all" | "domain")}
+            className="px-3 py-2 rounded-[10px] border border-outline-variant text-sm bg-surface-card"
+          >
+            <option value="all">Credits: All Domains</option>
+            <option value="domain">Credits: Domain Specific</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => {
+              setFilterDomain("all");
+              setFilterExperience("all");
+              setMinProjectCredits(0);
+              setMinCollabCredits(0);
+              setMinQuizCredits(0);
+              setJobSearch("");
+            }}
+            className="px-3 py-2 rounded-[10px] border border-outline-variant text-xs font-medium text-on-surface-variant hover:text-on-surface"
+          >
+            Reset Filters
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-surface p-3 rounded-[10px] border border-outline-variant">
+          <label className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-on-surface-variant font-medium">Min Project Credits:</span>
+            <input
+              type="number"
+              min={0}
+              value={minProjectCredits}
+              onChange={(e) => setMinProjectCredits(Number(e.target.value) || 0)}
+              className="w-20 px-2 py-1 rounded border border-outline-variant text-xs font-mono"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-on-surface-variant font-medium">Min Collab Credits:</span>
+            <input
+              type="number"
+              min={0}
+              value={minCollabCredits}
+              onChange={(e) => setMinCollabCredits(Number(e.target.value) || 0)}
+              className="w-20 px-2 py-1 rounded border border-outline-variant text-xs font-mono"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-on-surface-variant font-medium">Min Quiz Credits:</span>
+            <input
+              type="number"
+              min={0}
+              value={minQuizCredits}
+              onChange={(e) => setMinQuizCredits(Number(e.target.value) || 0)}
+              className="w-20 px-2 py-1 rounded border border-outline-variant text-xs font-mono"
+            />
+          </label>
+        </div>
+
         <div className="space-y-3">
           {jobs.map((j) => {
             const applied = appliedJobs.includes(j.id);
             return (
               <article key={j.id} className="border border-outline-variant rounded-[10px] p-4 flex items-center justify-between gap-4">
                 <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="px-2 py-0.5 rounded-full bg-primary-soft text-primary text-[11px] font-medium">
+                      {j.domain}
+                    </span>
+                    <span className="text-[11px] text-outline">{j.experience}</span>
+                  </div>
                   <h2 className="font-display text-[15px] font-semibold text-on-surface">{j.title}</h2>
                   <p className="text-[13px] text-on-surface-variant">{j.meta}</p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setAppliedJobs((prev) => [...prev, j.id])}
-                  className={`px-5 py-2 rounded-[10px] text-[13px] font-medium ${
+                  onClick={() => openJobApplication(j)}
+                  className={`px-5 py-2 rounded-[10px] text-[13px] font-medium shrink-0 ${
                     applied ? "bg-success-soft text-success" : "bg-primary text-white hover:bg-primary-container"
                   }`}
                 >
-                  {applied ? "Applied" : "Apply Now"}
+                  {applied ? "Applied (Edit)" : "Apply Now"}
                 </button>
               </article>
             );
           })}
+          {jobs.length === 0 && (
+            <p className="text-sm text-on-surface-variant py-4 text-center">
+              No job openings match your current filters.
+            </p>
+          )}
         </div>
+
+        {/* Component 1: Editable Profile-Autofilled Job Application Form */}
+        {activeJobApply && (
+          <form
+            onSubmit={submitJobApplication}
+            className="border border-primary rounded-2xl p-6 bg-surface space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-medium text-primary">Job Application</span>
+                <h2 className="font-display text-lg font-bold text-on-surface">
+                  Apply for {activeJobApply.title} at {activeJobApply.company}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveJobApply(null)}
+                className="text-xs font-medium text-outline hover:text-on-surface"
+              >
+                Cancel
+              </button>
+            </div>
+            <p className="text-xs bg-primary-soft text-primary px-3 py-2 rounded-[10px]">
+              Auto-filled from your Profile details. You can edit any field below before submitting.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={jobAppForm.fullName}
+                onChange={(e) => setJobAppForm({ ...jobAppForm, fullName: e.target.value })}
+                placeholder="Full Name *"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="email"
+                required
+                value={jobAppForm.email}
+                onChange={(e) => setJobAppForm({ ...jobAppForm, email: e.target.value })}
+                placeholder="Email *"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="tel"
+                required
+                value={jobAppForm.phone}
+                onChange={(e) => setJobAppForm({ ...jobAppForm, phone: e.target.value })}
+                placeholder="Phone *"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="text"
+                value={jobAppForm.location}
+                onChange={(e) => setJobAppForm({ ...jobAppForm, location: e.target.value })}
+                placeholder="Location (City, Country)"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="url"
+                value={jobAppForm.linkedin}
+                onChange={(e) => setJobAppForm({ ...jobAppForm, linkedin: e.target.value })}
+                placeholder="LinkedIn URL"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={jobAppForm.resume}
+                onChange={(e) => setJobAppForm({ ...jobAppForm, resume: e.target.value })}
+                placeholder="Resume filename or Portfolio URL *"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={jobAppForm.note}
+              onChange={(e) => setJobAppForm({ ...jobAppForm, note: e.target.value })}
+              placeholder="Cover note or relevant projects..."
+              className="w-full px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-[10px] bg-primary text-white text-sm font-semibold hover:bg-primary-container"
+              >
+                Submit Application
+              </button>
+            </div>
+          </form>
+        )}
       </section>
     );
   }
@@ -349,12 +685,62 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav }) => {
           }}
           className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >
-          <input type="text" defaultValue={user.full_name} placeholder="Full Name *" className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm" />
-          <input type="url" placeholder="Portfolio Website" className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm" />
-          <input type="text" placeholder="Professional Headline" className="px-4 py-2.5 rounded-[10px] border border-primary text-sm" />
-          <input type="url" placeholder="GitHub URL" className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm" />
-          <input type="email" defaultValue={user.email} placeholder="Email" className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm" />
-          <input type="url" placeholder="LinkedIn URL" className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm" />
+          <input
+            type="text"
+            value={profileDetails.fullName}
+            onChange={(e) => setProfileDetails({ ...profileDetails, fullName: e.target.value })}
+            placeholder="Full Name *"
+            className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <input
+            type="url"
+            value={profileDetails.portfolio}
+            onChange={(e) => setProfileDetails({ ...profileDetails, portfolio: e.target.value })}
+            placeholder="Portfolio Website"
+            className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <input
+            type="text"
+            value={profileDetails.headline}
+            onChange={(e) => setProfileDetails({ ...profileDetails, headline: e.target.value })}
+            placeholder="Professional Headline"
+            className="px-4 py-2.5 rounded-[10px] border border-primary text-sm"
+          />
+          <input
+            type="url"
+            value={profileDetails.github}
+            onChange={(e) => setProfileDetails({ ...profileDetails, github: e.target.value })}
+            placeholder="GitHub URL"
+            className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <input
+            type="email"
+            value={profileDetails.email}
+            onChange={(e) => setProfileDetails({ ...profileDetails, email: e.target.value })}
+            placeholder="Email"
+            className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <input
+            type="tel"
+            value={profileDetails.phone}
+            onChange={(e) => setProfileDetails({ ...profileDetails, phone: e.target.value })}
+            placeholder="Phone"
+            className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <input
+            type="url"
+            value={profileDetails.linkedin}
+            onChange={(e) => setProfileDetails({ ...profileDetails, linkedin: e.target.value })}
+            placeholder="LinkedIn URL"
+            className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <input
+            type="text"
+            value={profileDetails.location}
+            onChange={(e) => setProfileDetails({ ...profileDetails, location: e.target.value })}
+            placeholder="Location (City, Country)"
+            className="px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+          />
           <button type="submit" className="md:col-span-2 py-3 rounded-[10px] bg-primary text-white font-semibold text-sm hover:bg-primary-container">
             Save Profile &amp; Generate AI Optimized Summary
           </button>
@@ -364,20 +750,280 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav }) => {
   }
 
   if (activeNav === "contribution" || activeNav === "collaboration") {
+    const filteredCollab = collabProjects.filter((p) => {
+      const q = collabSearch.toLowerCase();
+      const matchesSearch =
+        p.name.toLowerCase().includes(q) ||
+        p.domain.toLowerCase().includes(q) ||
+        p.requirements.toLowerCase().includes(q) ||
+        p.desc.toLowerCase().includes(q);
+      const matchesDomain = filterDomain === "all" || p.domain === filterDomain;
+      const matchesExp = filterExperience === "all" || p.experience === filterExperience;
+      const matchesCredits =
+        p.minProject >= minProjectCredits &&
+        p.minCollab >= minCollabCredits &&
+        p.minQuiz >= minQuizCredits;
+      return matchesSearch && matchesDomain && matchesExp && matchesCredits;
+    });
+
+    const openCollabApply = (proj: { id: string; name: string }) => {
+      setActiveCollabApply(proj);
+      setCollabAppForm({
+        fullName: profileDetails.fullName || user.full_name || "",
+        email: profileDetails.email || user.email || "",
+        github: profileDetails.github || "",
+        linkedin: profileDetails.linkedin || "",
+        note: "",
+      });
+    };
+
     return (
       <section className="bg-surface-card border border-outline-variant rounded-2xl p-6 shadow-card flex flex-col gap-5">
-        <h1 className="font-display text-[22px] font-bold text-on-surface">Contribution &amp; Collaboration</h1>
-        <div className="border border-outline-variant rounded-[10px] p-4 flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-[22px] font-bold text-on-surface">Contribution &amp; Collaboration</h1>
+            <p className="text-sm text-on-surface-variant">
+              Search projects to collaborate on or post your own project for contributors.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCollabModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-primary text-white text-sm font-semibold hover:bg-primary-container"
+          >
+            <Plus className="w-4 h-4" /> Post Project for Collaboration
+          </button>
+        </header>
+
+        <div className="border border-outline-variant rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-[15px] font-semibold text-on-surface">AI Credit Comparison</h2>
             <p className="text-[13px] text-on-surface-variant">
-              Projects: {user.project_credits} | Quiz Credits: {user.quiz_credits} | Total: {user.credits}
+              Project Credits: {user.project_credits} | Collaboration Credits: {user.collaboration_credits} | Quiz Credits: {user.quiz_credits}
             </p>
           </div>
           <button type="button" className="px-4 py-2 rounded-[10px] bg-primary text-white text-[13px] font-medium inline-flex items-center gap-1.5">
             <Sparkles className="w-4 h-4" /> Analyze Standing
           </button>
         </div>
+
+        {/* Search & Filter Collaboration Projects */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <input
+            type="search"
+            value={collabSearch}
+            onChange={(e) => setCollabSearch(e.target.value)}
+            placeholder="Search projects to collaborate..."
+            className="md:col-span-2 px-3 py-2 rounded-[10px] border border-outline-variant text-sm"
+          />
+          <select
+            value={filterDomain}
+            onChange={(e) => setFilterDomain(e.target.value)}
+            className="px-3 py-2 rounded-[10px] border border-outline-variant text-sm bg-surface-card"
+          >
+            <option value="all">All Domains</option>
+            <option value="Web Development">Web Development</option>
+            <option value="Machine Learning">Machine Learning</option>
+          </select>
+          <select
+            value={filterExperience}
+            onChange={(e) => setFilterExperience(e.target.value)}
+            className="px-3 py-2 rounded-[10px] border border-outline-variant text-sm bg-surface-card"
+          >
+            <option value="all">All Experience</option>
+            <option value="Intern / 0-1 yrs">Intern / 0-1 yrs</option>
+            <option value="1-3 yrs">1-3 yrs</option>
+            <option value="3+ yrs">3+ yrs</option>
+          </select>
+        </div>
+
+        <div className="space-y-3">
+          {filteredCollab.map((p) => (
+            <article key={p.id} className="border border-outline-variant rounded-[10px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary-soft text-primary text-xs font-medium">{p.domain}</span>
+                  <span className="text-xs text-outline">{p.experience}</span>
+                </div>
+                <h3 className="font-display text-[15px] font-semibold text-on-surface">{p.name}</h3>
+                <p className="text-[13px] text-on-surface-variant">{p.desc}</p>
+                <p className="text-xs text-on-surface">
+                  <span className="font-medium">Requirements:</span> {p.requirements}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openCollabApply({ id: p.id, name: p.name })}
+                className={`px-5 py-2 rounded-[10px] text-[13px] font-medium shrink-0 ${
+                  p.applied ? "bg-success-soft text-success" : "bg-primary text-white hover:bg-primary-container"
+                }`}
+              >
+                {p.applied ? "Applied" : "Collaborate"}
+              </button>
+            </article>
+          ))}
+        </div>
+
+        {/* Editable Collaboration Application Form */}
+        {activeCollabApply && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCollabProjects((prev) =>
+                prev.map((p) => (p.id === activeCollabApply.id ? { ...p, applied: true } : p))
+              );
+              setActiveCollabApply(null);
+            }}
+            className="border border-primary rounded-2xl p-6 bg-surface space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-on-surface">
+                Collaborate on {activeCollabApply.name}
+              </h3>
+              <button type="button" onClick={() => setActiveCollabApply(null)} className="text-xs text-outline">
+                Cancel
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={collabAppForm.fullName}
+                onChange={(e) => setCollabAppForm({ ...collabAppForm, fullName: e.target.value })}
+                placeholder="Full Name *"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="email"
+                required
+                value={collabAppForm.email}
+                onChange={(e) => setCollabAppForm({ ...collabAppForm, email: e.target.value })}
+                placeholder="Email *"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="url"
+                value={collabAppForm.github}
+                onChange={(e) => setCollabAppForm({ ...collabAppForm, github: e.target.value })}
+                placeholder="GitHub URL"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+              <input
+                type="url"
+                value={collabAppForm.linkedin}
+                onChange={(e) => setCollabAppForm({ ...collabAppForm, linkedin: e.target.value })}
+                placeholder="LinkedIn URL"
+                className="px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={collabAppForm.note}
+              onChange={(e) => setCollabAppForm({ ...collabAppForm, note: e.target.value })}
+              placeholder="How would you like to contribute?"
+              className="w-full px-3 py-2 rounded-[10px] border border-outline-variant bg-surface-card text-sm"
+            />
+            <div className="flex justify-end">
+              <button type="submit" className="px-5 py-2 rounded-[10px] bg-primary text-white text-sm font-semibold">
+                Submit Request
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Post Project for Collaboration Modal */}
+        {collabModalOpen && (
+          <div className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-6">
+            <div className="w-full max-w-md bg-surface-card border border-outline-variant rounded-2xl p-6 shadow-xl space-y-4">
+              <h2 className="font-display text-[22px] font-bold text-on-surface">Post Project for Collaboration</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setCollabProjects((prev) => [
+                    {
+                      id: `c-${Date.now()}`,
+                      name: newCollab.name,
+                      domain: newCollab.domain,
+                      requirements: newCollab.requirements,
+                      desc: newCollab.desc,
+                      github: newCollab.github,
+                      minProject: 0,
+                      minCollab: 0,
+                      minQuiz: 0,
+                      experience: newCollab.experience,
+                      applied: false,
+                    },
+                    ...prev,
+                  ]);
+                  setNewCollab({
+                    name: "",
+                    domain: "Web Development",
+                    requirements: "",
+                    desc: "",
+                    github: "",
+                    experience: "Intern / 0-1 yrs",
+                  });
+                  setCollabModalOpen(false);
+                }}
+                className="space-y-3"
+              >
+                <input
+                  type="text"
+                  required
+                  value={newCollab.name}
+                  onChange={(e) => setNewCollab({ ...newCollab, name: e.target.value })}
+                  placeholder="Project Name"
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+                />
+                <select
+                  value={newCollab.domain}
+                  onChange={(e) => setNewCollab({ ...newCollab, domain: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm bg-surface-card"
+                >
+                  <option value="Web Development">Web Development</option>
+                  <option value="Machine Learning">Machine Learning</option>
+                  <option value="Cloud Computing">Cloud Computing</option>
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={newCollab.requirements}
+                  onChange={(e) => setNewCollab({ ...newCollab, requirements: e.target.value })}
+                  placeholder="Requirements (e.g. React, FastAPI)"
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+                />
+                <textarea
+                  rows={3}
+                  required
+                  value={newCollab.desc}
+                  onChange={(e) => setNewCollab({ ...newCollab, desc: e.target.value })}
+                  placeholder="Project description..."
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+                />
+                <input
+                  type="url"
+                  required
+                  value={newCollab.github}
+                  onChange={(e) => setNewCollab({ ...newCollab, github: e.target.value })}
+                  placeholder="https://github.com/..."
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-outline-variant text-sm"
+                />
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCollabModalOpen(false)}
+                    className="py-2.5 rounded-[10px] border border-outline-variant text-sm font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="py-2.5 rounded-[10px] bg-primary text-white text-sm font-semibold">
+                    Publish Project
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </section>
     );
   }

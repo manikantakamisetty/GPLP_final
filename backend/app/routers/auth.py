@@ -41,7 +41,9 @@ def _public_user(user: dict) -> dict:
         "domains": user.get("domains", []),
         "credits": user.get("credits", 0),
         "project_credits": user.get("project_credits", 0),
+        "collaboration_credits": user.get("collaboration_credits", 0),
         "quiz_credits": user.get("quiz_credits", 0),
+        "domain_credits": user.get("domain_credits", {}),
     }
 
 
@@ -58,7 +60,14 @@ def signup(payload: SignUpRequest):
             "full_name": payload.full_name,
             "password_hash": pw_hash,
             "domains": [],
-            "credits": 120,
+            "credits": 64,
+            "project_credits": 24,
+            "collaboration_credits": 20,
+            "quiz_credits": 20,
+            "domain_credits": {
+                "Machine Learning": {"project": 24, "collaboration": 10, "quiz": 10},
+                "Web Development": {"project": 0, "collaboration": 10, "quiz": 10},
+            },
         }).execute()
         return {"user": _public_user(res.data[0])}
 
@@ -70,9 +79,14 @@ def signup(payload: SignUpRequest):
         "password_hash": pw_hash,
         "role": None,
         "domains": [],
-        "credits": 120,
-        "project_credits": 0,
-        "quiz_credits": 0,
+        "credits": 64,
+        "project_credits": 24,
+        "collaboration_credits": 20,
+        "quiz_credits": 20,
+        "domain_credits": {
+            "Machine Learning": {"project": 24, "collaboration": 10, "quiz": 10},
+            "Web Development": {"project": 0, "collaboration": 10, "quiz": 10},
+        },
     }
     IN_MEMORY_USERS[payload.email] = user
     return {"user": _public_user(user)}

@@ -10,7 +10,9 @@ create table if not exists public.profiles (
   domains text[] default '{}',
   credits integer default 0,
   project_credits integer default 0,
+  collaboration_credits integer default 0,
   quiz_credits integer default 0,
+  domain_credits jsonb default '{}'::jsonb,
   created_at timestamptz default now()
 );
 

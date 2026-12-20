@@ -53,6 +53,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   children,
 }) => {
   const navItems = user.role === "veteran" ? VETERAN_NAV : BEGINNER_NAV;
+  const [creditDomain, setCreditDomain] = useState<string>("all");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [ragQuery, setRagQuery] = useState("");
   const [messages, setMessages] = useState<Array<{ role: "user" | "bot"; text: string }>>([]);
@@ -146,9 +147,43 @@ export const AppShell: React.FC<AppShellProps> = ({
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary-soft text-primary text-[13px] font-medium tabular-nums">
-            <Trophy className="w-4 h-4" />
-            <span>{user.credits} Credits</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter credits by domain"
+              value={creditDomain}
+              onChange={(e) => setCreditDomain(e.target.value)}
+              className="px-2.5 py-1 rounded-full bg-surface-low border border-outline-variant text-xs font-medium text-on-surface focus:border-primary focus:outline-none"
+            >
+              <option value="all">All Domains</option>
+              {(user.domains.length > 0 ? user.domains : ["Machine Learning", "Web Development"]).map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+
+            {(() => {
+              const domainStats = creditDomain !== "all" ? user.domain_credits?.[creditDomain] : null;
+              const quizVal = domainStats ? domainStats.quiz : user.quiz_credits ?? 0;
+              const collabVal = domainStats ? domainStats.collaboration : user.collaboration_credits ?? 0;
+              const projectVal = domainStats ? domainStats.project : user.project_credits ?? 0;
+              return (
+                <>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-medium tabular-nums">
+                    <Trophy className="w-3.5 h-3.5" />
+                    <span>Quiz: {quizVal}</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-soft text-success text-xs font-medium tabular-nums">
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Collaboration: {collabVal}</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-medium tabular-nums">
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>Project: {projectVal}</span>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </header>
 
