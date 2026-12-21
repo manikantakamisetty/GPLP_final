@@ -1,7 +1,8 @@
-"""MCP Server exposing PlacementPro tools via FastMCP."""
+"""MCP Server exposing PlacementPro RAG and career tools via MCPServer."""
 
 from mcp.server.mcpserver import MCPServer
-from app.services.rag import query_rag
+from app.services.rag import ingest_document, query_rag
+from app.services.web_search import search_web
 
 mcp = MCPServer("PlacementPro")
 
@@ -41,6 +42,28 @@ def get_learning_roadmap(domain: str = "Web Development") -> dict:
 
 
 @mcp.tool()
-def query_career_rag(question: str, role: str = "beginner") -> dict:
-    """Query the PlacementPro RAG knowledge base for career advice."""
-    return query_rag(question, role=role)
+def query_career_rag(
+    question: str,
+    role: str = "beginner",
+    domains: list[str] | None = None,
+    user_email: str = "global",
+) -> dict:
+    """Query the PlacementPro RAG knowledge base (Supabase pgvector + OpenRouter AI) for career advice."""
+    return query_rag(question, role=role, domains=domains, user_email=user_email)
+
+
+@mcp.tool()
+def ingest_rag_knowledge(
+    title: str,
+    content: str,
+    domain: str = "general",
+    user_email: str = "global",
+) -> dict:
+    """Ingest a new career knowledge document into the PlacementPro RAG store."""
+    return ingest_document(title=title, content=content, domain=domain, user_email=user_email)
+
+
+@mcp.tool()
+def web_search(query: str, max_results: int = 5) -> list[dict]:
+    """Search the public web for live courses, job openings, documentation, and career resources."""
+    return search_web(query=query, max_results=max_results)

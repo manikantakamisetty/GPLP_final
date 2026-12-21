@@ -67,7 +67,12 @@ export const AppShell: React.FC<AppShellProps> = ({
       const res = await fetch("/api/rag/query", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: q, role: user.role, domains: user.domains }),
+        body: JSON.stringify({
+          query: q,
+          role: user.role,
+          domains: user.domains,
+          user_email: user.email,
+        }),
       });
       const data = await res.json();
       setMessages((prev) => [...prev, { role: "bot", text: data.answer }]);
@@ -92,16 +97,15 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => onSelectNav("profile")}
               title="Edit Profile Details"
-              className={`w-full text-left flex items-center gap-2 p-2 rounded-[10px] transition-colors duration-150 ${
-                activeNav === "profile" ? "bg-primary-soft ring-1 ring-primary/30" : "hover:bg-surface-low"
-              }`}
+              className={`w-full text-left flex items-center gap-2 p-2 rounded-[10px] transition-colors duration-150 ${activeNav === "profile" ? "bg-primary-soft ring-1 ring-primary/30" : "hover:bg-surface-low"
+                }`}
             >
               <div className="w-9 h-9 rounded-full bg-surface-low text-outline flex items-center justify-center shrink-0">
                 <User className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex flex-col">
                 <span className="text-[13px] font-medium text-on-surface truncate">{user.full_name}</span>
-                <span className="text-xs text-outline capitalize">{user.role || "beginner"} · Edit Profile</span>
+                <span className="text-xs text-outline capitalize">{user.role || "beginner"} </span>
               </div>
             </button>
           </div>
@@ -115,11 +119,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectNav(item.id)}
-                  className={`w-full text-left flex items-center gap-2.5 px-4 py-2.5 rounded-[10px] transition-colors duration-150 ${
-                    active
+                  className={`w-full text-left flex items-center gap-2.5 px-4 py-2.5 rounded-[10px] transition-colors duration-150 ${active
                       ? "bg-primary-soft text-primary font-semibold text-sm"
                       : "text-on-surface-variant hover:bg-surface-low text-[13px] font-medium"
-                  }`}
+                    }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   <span>{item.label}</span>
@@ -133,11 +136,10 @@ export const AppShell: React.FC<AppShellProps> = ({
           <button
             type="button"
             onClick={() => onSelectNav("credits")}
-            className={`w-full flex items-center gap-2.5 px-4 py-2 rounded-[10px] text-sm font-medium transition-colors duration-150 ${
-              activeNav === "credits"
+            className={`w-full flex items-center gap-2.5 px-4 py-2 rounded-[10px] text-sm font-medium transition-colors duration-150 ${activeNav === "credits"
                 ? "bg-primary-soft text-primary font-semibold"
                 : "text-on-surface-variant hover:bg-surface-low"
-            }`}
+              }`}
           >
             <Trophy className="w-4 h-4 shrink-0" />
             <span>Credits</span>
@@ -171,7 +173,16 @@ export const AppShell: React.FC<AppShellProps> = ({
               className="px-2.5 py-1 rounded-full bg-surface-low border border-outline-variant text-xs font-medium text-on-surface focus:border-primary focus:outline-none"
             >
               <option value="all">All Domains</option>
-              {(user.domains.length > 0 ? user.domains : ["Machine Learning", "Web Development"]).map((d) => (
+              {[
+                "Web Development",
+                "Machine Learning",
+                "Data Science",
+                "Cloud & DevOps",
+                "Cybersecurity",
+                "Mobile Development",
+                "UI/UX Design",
+                "Embedded Systems",
+              ].map((d) => (
                 <option key={d} value={d}>
                   {d}
                 </option>
@@ -255,11 +266,10 @@ export const AppShell: React.FC<AppShellProps> = ({
             {messages.map((m, idx) => (
               <div
                 key={idx}
-                className={`rounded-lg px-4 py-2.5 text-[13px] max-w-xs whitespace-pre-wrap ${
-                  m.role === "user"
+                className={`rounded-lg px-4 py-2.5 text-[13px] max-w-xs whitespace-pre-wrap ${m.role === "user"
                     ? "self-end bg-primary text-white"
                     : "self-start bg-surface-low text-on-surface"
-                }`}
+                  }`}
               >
                 {m.text}
               </div>

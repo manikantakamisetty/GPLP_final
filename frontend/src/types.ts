@@ -16,6 +16,7 @@ export interface UserProfile {
   collaboration_credits: number;
   quiz_credits: number;
   domain_credits?: Record<string, DomainCreditBreakdown>;
+  user_state?: Record<string, unknown>;
 }
 
 export type AppScreen = "login" | "signup" | "role" | "domains" | "dashboard";

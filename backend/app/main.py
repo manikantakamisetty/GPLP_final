@@ -3,7 +3,7 @@
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import auth, dashboard, rag
+from app.routers import ai, auth, dashboard, rag
 from app.mcp_server import mcp
 
 app = FastAPI(title="PlacementPro API", version="1.0.0")
@@ -21,6 +21,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(dashboard.router)
 app.include_router(rag.router)
+app.include_router(ai.router)
 
 # Mount MCP SSE app at /mcp
 app.mount("/mcp", mcp.sse_app())

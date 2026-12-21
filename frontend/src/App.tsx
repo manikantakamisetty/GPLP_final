@@ -64,7 +64,7 @@ export function App() {
         onSelectNav={setActiveNav}
         onLogout={handleLogout}
       >
-        <Dashboard user={user} activeNav={activeNav} />
+        <Dashboard user={user} activeNav={activeNav} onUpdateUser={setUser} onNavigate={setActiveNav} />
       </AppShell>
     );
   }

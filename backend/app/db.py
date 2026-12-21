@@ -2,19 +2,30 @@
 
 import os
 from typing import Any, Optional
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 load_dotenv()
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().strip('"').strip("'")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip().strip('"').strip("'")
 
 _supabase_client: Optional[Any] = None
 
-if SUPABASE_URL and SUPABASE_KEY and "your-project-id" not in SUPABASE_URL:
+
+def _is_valid_supabase_url(url: str) -> bool:
+    if not url or "your-project-id" in url:
+        return False
+    parsed = urlparse(url)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+if _is_valid_supabase_url(SUPABASE_URL) and SUPABASE_KEY and "your-supabase" not in SUPABASE_KEY:
     try:
         from supabase import create_client
-        _supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        parsed_sb = urlparse(SUPABASE_URL)
+        base_supabase_url = f"{parsed_sb.scheme}://{parsed_sb.netloc}"
+        _supabase_client = create_client(base_supabase_url, SUPABASE_KEY)
     except Exception:
         _supabase_client = None
 
