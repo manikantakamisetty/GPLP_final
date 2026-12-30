@@ -3,6 +3,7 @@
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.db import get_supabase
 from app.routers import ai, auth, dashboard, rag
 from app.mcp_server import mcp
 
@@ -29,4 +30,9 @@ app.mount("/mcp", mcp.sse_app())
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "PlacementPro"}
+    return {
+        "status": "ok",
+        "service": "PlacementPro",
+        "supabase_configured": get_supabase() is not None,
+        "mcp_mounted": "/mcp",
+    }

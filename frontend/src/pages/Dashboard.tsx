@@ -160,6 +160,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav, onUpdateU
   const [likedCourseItems, setLikedCourseItems] = useState<Array<{ title: string; provider: string; domain: string; url: string }>>(
     (saved.liked_course_items as Array<{ title: string; provider: string; domain: string; url: string }>) || []
   );
+  const [appliedCourses, setAppliedCourses] = useState<Array<{ title: string; provider: string; domain: string; url: string }>>(
+    (saved.applied_courses as Array<{ title: string; provider: string; domain: string; url: string }>) || []
+  );
   const [showLikedCourses, setShowLikedCourses] = useState(false);
 
   const [jobSearch, setJobSearch] = useState("");
@@ -303,6 +306,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav, onUpdateU
   const [acceptedRequests, setAcceptedRequests] = useState<typeof DEFAULT_PENDING_REQUESTS>(
     (saved.accepted_requests as typeof DEFAULT_PENDING_REQUESTS) || []
   );
+  const [postedRequests, setPostedRequests] = useState<Array<{ id: string; projectName: string; fullName: string; email: string; note: string }>>(
+    (saved.posted_requests as Array<{ id: string; projectName: string; fullName: string; email: string; note: string }>) || []
+  );
   const [pendingDialogOpen, setPendingDialogOpen] = useState(false);
   const [acceptedDialogOpen, setAcceptedDialogOpen] = useState(false);
   const [awardingAcceptedId, setAwardingAcceptedId] = useState<string | null>(null);
@@ -326,6 +332,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav, onUpdateU
   const [likedQuestionItems, setLikedQuestionItems] = useState<
     Array<{ question: string; options: string[]; correct_index: number; explanation: string; credits: number; difficulty: string }>
   >((saved.liked_question_items as Array<never>) || []);
+  const [completedQuestions, setCompletedQuestions] = useState<
+    Array<{ question: string; domain: string; topic: string; difficulty: string; correct: boolean; credits_earned: number }>
+  >((saved.completed_questions as Array<never>) || []);
   const [showLikedQuestions, setShowLikedQuestions] = useState(false);
   const [quizAnswered, setQuizAnswered] = useState(false);
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
@@ -361,16 +370,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav, onUpdateU
         if (Array.isArray(s.custom_checklist)) setChecklist(s.custom_checklist);
         if (Array.isArray(s.liked_courses)) setLikedCourses(s.liked_courses);
         if (Array.isArray(s.liked_course_items)) setLikedCourseItems(s.liked_course_items);
+        if (Array.isArray(s.applied_courses)) setAppliedCourses(s.applied_courses);
         if (Array.isArray(s.liked_openings)) setLikedOpenings(s.liked_openings);
         if (Array.isArray(s.liked_opening_items)) setLikedOpeningItems(s.liked_opening_items);
         if (Array.isArray(s.liked_collaborations)) setLikedCollabs(s.liked_collaborations);
         if (Array.isArray(s.liked_questions)) setLikedQuestions(s.liked_questions);
         if (Array.isArray(s.liked_question_items)) setLikedQuestionItems(s.liked_question_items);
+        if (Array.isArray(s.completed_questions)) setCompletedQuestions(s.completed_questions);
         if (Array.isArray(s.liked_projects)) setLikedProjects(s.liked_projects);
         if (Array.isArray(s.applied_jobs)) setAppliedJobs(s.applied_jobs);
         if (Array.isArray(s.own_collaborations)) setCollabProjects(s.own_collaborations);
         if (Array.isArray(s.pending_requests)) setPendingRequests(s.pending_requests);
         if (Array.isArray(s.accepted_requests)) setAcceptedRequests(s.accepted_requests);
+        if (Array.isArray(s.posted_requests)) setPostedRequests(s.posted_requests);
         if (Array.isArray(s.awarded_projects)) setCommunityProjects(s.awarded_projects);
         if (s.profile_details) setProfileDetails(s.profile_details);
       })
@@ -857,9 +869,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav, onUpdateU
                   href={c.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    if (!appliedCourses.some((ac) => ac.title === c.title)) {
+                      const next = [...appliedCourses, c];
+                      setAppliedCourses(next);
+                      persistUserState({ applied_courses: next });
+                    }
+                  }}
                   className="text-center px-4 py-2 rounded-[10px] bg-primary-soft text-primary text-[13px] font-medium hover:bg-primary hover:text-white transition-colors"
                 >
-                  Apply / Open Course
+                  {appliedCourses.some((ac) => ac.title === c.title) ? "Applied · Open Course" : "Apply / Open Course"}
                 </a>
               </article>
             );
@@ -1760,8 +1779,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav, onUpdateU
                   const nextCollabs = collabProjects.map((p) =>
                     p.id === activeCollabApply.id ? { ...p, applied: true } : p
                   );
+                  const nextPosted = [
+                    {
+                      id: `pr-${Date.now()}`,
+                      projectName: activeCollabApply.name,
+                      fullName: collabAppForm.fullName,
+                      email: collabAppForm.email,
+                      note: collabAppForm.note,
+                    },
+                    ...postedRequests,
+                  ];
                   setCollabProjects(nextCollabs);
-                  persistUserState({ own_collaborations: nextCollabs });
+                  setPostedRequests(nextPosted);
+                  persistUserState({ own_collaborations: nextCollabs, posted_requests: nextPosted });
                   setActiveCollabApply(null);
                 }}
                 className="space-y-4"
@@ -2018,8 +2048,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, activeNav, onUpdateU
       if (!quizQuestion || quizAnswered) return;
       setQuizAnswered(true);
       const isCorrect = idx === quizQuestion.correct_index;
+      const pts = isCorrect ? quizQuestion.credits || difficultyCredits : 0;
+      const nextCompleted = [
+        {
+          question: quizQuestion.question,
+          domain: quizDomain,
+          topic: quizTopic,
+          difficulty: quizQuestion.difficulty || quizDifficulty,
+          correct: isCorrect,
+          credits_earned: pts,
+        },
+        ...completedQuestions,
+      ];
+      setCompletedQuestions(nextCompleted);
+      persistUserState({ completed_questions: nextCompleted });
+
       if (isCorrect) {
-        const pts = quizQuestion.credits || difficultyCredits;
         setQuizFeedback(`Correct! +${pts} Quiz Credits awarded for ${quizDomain}. (${quizQuestion.explanation})`);
         try {
           const res = await fetch("/api/credits/award", {

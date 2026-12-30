@@ -2,6 +2,7 @@
 
 from mcp.server.mcpserver import MCPServer
 from app.services.rag import ingest_document, query_rag
+from app.services.user_context import get_user_full_context
 from app.services.web_search import search_web
 
 mcp = MCPServer("PlacementPro")
@@ -67,3 +68,9 @@ def ingest_rag_knowledge(
 def web_search(query: str, max_results: int = 5) -> list[dict]:
     """Search the public web for live courses, job openings, documentation, and career resources."""
     return search_web(query=query, max_results=max_results)
+
+
+@mcp.tool()
+def get_user_career_context(user_email: str) -> dict:
+    """Fetch isolated profile, roadmap, schedule, checklists, courses, openings, requests, quiz, and projects for a single user."""
+    return get_user_full_context(user_email=user_email)

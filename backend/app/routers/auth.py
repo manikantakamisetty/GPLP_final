@@ -4,9 +4,9 @@ import hashlib
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, EmailStr
 from app.db import IN_MEMORY_USERS, get_supabase
+from app.services.user_context import IN_MEMORY_USER_STATES
 
 router = APIRouter(prefix="/api", tags=["auth"])
-IN_MEMORY_USER_STATES: dict[str, dict] = {}
 
 ALL_DOMAINS = [
     "Web Development",
@@ -111,6 +111,23 @@ def signup(payload: SignUpRequest):
             existing = supabase.table("profiles").select("*").eq("email", payload.email).execute()
             if existing.data:
                 raise HTTPException(status_code=400, detail="Email already registered")
+
+            auth_user_id = None
+            try:
+                auth_res = supabase.auth.sign_up({
+                    "email": payload.email,
+                    "password": payload.password,
+                    "options": {"data": {"full_name": payload.full_name}},
+                })
+                if getattr(auth_res, "user", None) is not None:
+                    auth_user_id = auth_res.user.id
+            except Exception as auth_exc:
+                msg = str(auth_exc).lower()
+                if "already registered" in msg or "already exists" in msg:
+                    raise HTTPException(status_code=400, detail="Email already registered")
+                if "getaddrinfo" in msg or "connect" in msg:
+                    raise auth_exc
+
             row_payload = {
                 "email": payload.email,
                 "full_name": payload.full_name,
@@ -122,6 +139,8 @@ def signup(payload: SignUpRequest):
                 "quiz_credits": 0,
                 "domain_credits": initial_dc,
             }
+            if auth_user_id:
+                row_payload["id"] = auth_user_id
             try:
                 res = supabase.table("profiles").insert({**row_payload, "user_state": {}}).execute()
             except Exception:
@@ -157,10 +176,45 @@ def login(payload: LoginRequest):
     pw_hash = _hash_pw(payload.password)
     if supabase is not None:
         try:
+            auth_ok = False
+            auth_user = None
+            try:
+                auth_res = supabase.auth.sign_in_with_password({
+                    "email": payload.email,
+                    "password": payload.password,
+                })
+                if getattr(auth_res, "user", None) is not None:
+                    auth_ok = True
+                    auth_user = auth_res.user
+            except Exception as auth_exc:
+                msg = str(auth_exc).lower()
+                if "getaddrinfo" in msg or "connect" in msg:
+                    raise auth_exc
+                # Note: if email confirmation is pending in Supabase Auth, fall back to profile hash check below
+
             res = supabase.table("profiles").select("*").eq("email", payload.email).execute()
-            if not res.data or res.data[0]["password_hash"] != pw_hash:
+            if res.data:
+                if auth_ok or res.data[0]["password_hash"] == pw_hash:
+                    return {"user": _public_user(res.data[0])}
                 raise HTTPException(status_code=401, detail="Invalid email or password")
-            return {"user": _public_user(res.data[0])}
+
+            if auth_ok and auth_user is not None:
+                meta = getattr(auth_user, "user_metadata", None) or {}
+                created = supabase.table("profiles").insert({
+                    "id": auth_user.id,
+                    "email": payload.email,
+                    "full_name": meta.get("full_name") or payload.email.split("@")[0],
+                    "password_hash": pw_hash,
+                    "domains": [],
+                    "credits": 0,
+                    "project_credits": 0,
+                    "collaboration_credits": 0,
+                    "quiz_credits": 0,
+                    "domain_credits": _ensure_all_domain_credits(),
+                }).execute()
+                return {"user": _public_user(created.data[0])}
+
+            raise HTTPException(status_code=401, detail="Invalid email or password")
         except HTTPException:
             raise
         except Exception:

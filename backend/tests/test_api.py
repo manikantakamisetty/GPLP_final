@@ -143,3 +143,71 @@ def test_rag_query_and_per_user_embedding_isolation():
             sb.table("user_embeddings").delete().eq("user_email", "alice.test@example.com").execute()
         except Exception:
             pass
+
+
+def test_strict_user_a_vs_user_b_ai_and_mcp_isolation():
+    from app.mcp_server import get_user_career_context
+
+    user_a = "user.a.iso@example.com"
+    user_b = "user.b.iso@example.com"
+    sb = get_supabase()
+    if sb is not None:
+        try:
+            sb.table("profiles").delete().in_("email", [user_a, user_b]).execute()
+        except Exception:
+            pass
+
+    client.post("/api/auth/signup", json={"full_name": "User Alpha", "email": user_a, "password": "pwA"})
+    client.post("/api/auth/signup", json={"full_name": "User Beta", "email": user_b, "password": "pwB"})
+
+    state_a = {
+        "profile_details": {"fullName": "User Alpha", "headline": "Alpha Quantum ML Engineer", "location": "Hyderabad"},
+        "roadmap_description": "Alpha Roadmap Goal",
+        "latest_roadmap": [{"id": "p1", "title": "Alpha ML Path"}],
+        "schedule_description": "Alpha Evening Schedule",
+        "latest_schedule": [{"day": "Mon", "topic": "Alpha PyTorch", "hours": "4 hrs"}],
+        "schedule_checklist": [{"id": "sc1", "text": "Alpha Sched Task", "meta": "Mon", "done": False}],
+        "custom_checklist": [{"id": "cc1", "text": "Alpha Custom Task", "done": True}],
+        "liked_course_items": [{"title": "Alpha Liked Course", "provider": "Coursera", "domain": "ML", "url": "https://a.test"}],
+        "applied_courses": [{"title": "Alpha Applied Course", "provider": "edX", "domain": "ML", "url": "https://a2.test"}],
+        "latest_courses": [{"title": "Alpha Available Course", "provider": "fast.ai", "domain": "ML", "url": "https://a3.test"}],
+        "liked_opening_items": [{"id": "ja1", "title": "Alpha Liked Job"}],
+        "applied_jobs": ["Alpha Applied Job"],
+        "latest_jobs": [{"id": "ja2", "title": "Alpha Available Opening"}],
+        "pending_requests": [{"id": "pa1", "contributor": "DevX", "project": "AlphaProj", "message": "PR1", "domains": ["ML"], "awarded": 0}],
+        "accepted_requests": [{"id": "aa1", "contributor": "DevY", "project": "AlphaProj", "message": "PR2", "domains": ["ML"], "awarded": 8}],
+        "posted_requests": [{"id": "po1", "projectName": "AlphaPostedCollab", "fullName": "User Alpha", "email": user_a, "note": "Help"}],
+        "completed_questions": [{"question": "Alpha Completed Q", "domain": "ML", "topic": "DSA", "difficulty": "hard", "correct": True, "credits_earned": 20}],
+        "liked_question_items": [{"question": "Alpha Liked Q"}],
+        "own_projects": [{"id": "op1", "name": "Alpha Posted Project"}],
+        "liked_projects": ["Alpha Liked Project"],
+        "awarded_projects": [{"id": "ap1", "name": "Alpha Awarded Project", "projectCredits": 25}],
+    }
+    state_b = {
+        "profile_details": {"fullName": "User Beta", "headline": "Beta Secret Rust Engineer"},
+        "own_projects": [{"id": "opb1", "name": "Beta Top Secret Project"}],
+    }
+
+    assert client.put("/api/user/state", json={"email": user_a, "state": state_a}).status_code == 200
+    assert client.put("/api/user/state", json={"email": user_b, "state": state_b}).status_code == 200
+
+    ctx_a = get_user_career_context(user_a)
+    assert ctx_a["profile"]["headline"] == "Alpha Quantum ML Engineer"
+    assert ctx_a["applied_courses"][0]["title"] == "Alpha Applied Course"
+    assert ctx_a["posted_requests"][0]["projectName"] == "AlphaPostedCollab"
+    assert ctx_a["completed_questions"][0]["question"] == "Alpha Completed Q"
+    assert ctx_a["posted_projects"][0]["name"] == "Alpha Posted Project"
+    assert "Beta Top Secret Project" not in str(ctx_a)
+
+    rag_a = client.post("/api/rag/query", json={"query": "What is my headline, applied course, and posted project?", "user_email": user_a})
+    assert rag_a.status_code == 200
+    ans_a = rag_a.json()["answer"]
+    assert "Beta Top Secret Project" not in ans_a
+    assert "Beta Secret Rust Engineer" not in ans_a
+
+    if sb is not None:
+        try:
+            sb.table("profiles").delete().in_("email", [user_a, user_b]).execute()
+            sb.table("user_embeddings").delete().in_("user_email", [user_a, user_b]).execute()
+        except Exception:
+            pass

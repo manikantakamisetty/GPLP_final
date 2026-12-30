@@ -7,6 +7,7 @@ import re
 from typing import Any
 import httpx
 from app.db import IN_MEMORY_DOCS, get_supabase
+from app.services.user_context import format_user_context_text, get_user_full_context
 
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_EMBED_URL = "https://openrouter.ai/api/v1/embeddings"
@@ -175,7 +176,10 @@ def retrieve_relevant_docs(query: str, user_email: str = "global", top_k: int = 
                 },
             ).execute()
             if res.data:
-                return res.data
+                return [
+                    row for row in res.data
+                    if row.get("user_email") in (user_email, "global", None)
+                ]
         except Exception:
             pass
 
@@ -202,8 +206,11 @@ def query_rag(
     domains: list[str] | None = None,
     user_email: str = "global",
 ) -> dict[str, Any]:
-    """Retrieve user's unique embeddings (profile + chat + knowledge), answer via OpenRouter, and embed this chat turn."""
+    """Retrieve user's isolated DB context + embeddings (profile + chat + knowledge), answer via OpenRouter, and embed this chat turn."""
     sources = retrieve_relevant_docs(query, user_email=user_email, top_k=5)
+    user_ctx = get_user_full_context(user_email)
+    user_ctx_text = format_user_context_text(user_ctx)
+
     context_snippets = "\n".join(
         f"- [{s.get('doc_type', 'knowledge').upper()}] **{s['title']}**: {s['content']}"
         for s in sources
@@ -219,10 +226,15 @@ def query_rag(
 
     if api_key and "your-openrouter" not in api_key:
         system_prompt = (
-            "You are the PlacementPro AI Career Assistant. Answer concisely using the user's "
-            f"retrieved profile, past chat context, and career knowledge base. {role_note}. {domain_note}."
+            "You are the PlacementPro AI Career Assistant. Answer concisely and accurately using ONLY "
+            "the current user's stored profile/state below, their retrieved embeddings, and career knowledge base. "
+            f"Never reference any other user. {role_note}. {domain_note}."
         )
-        user_prompt = f"Context:\n{context_snippets}\n\nQuestion: {query}"
+        user_prompt = (
+            f"=== USER PROFILE & STORED DATA ({user_email}) ===\n{user_ctx_text}\n\n"
+            f"=== RETRIEVED KNOWLEDGE & MEMORY ===\n{context_snippets}\n\n"
+            f"Question: {query}"
+        )
         try:
             resp = httpx.post(
                 OPENROUTER_CHAT_URL,
@@ -251,8 +263,8 @@ def query_rag(
         answer = (
             f"Tailored for your **{role.title() if role else 'Career'}** track"
             f"{domain_suffix}:\n\n"
-            f"Based on your query *\"{query}\"*, here is what our knowledge base recommends:\n\n"
-            f"{context_snippets}"
+            f"Your Profile & Stored Data:\n{user_ctx_text}\n\n"
+            f"Knowledge Base Matches:\n{context_snippets}"
         )
 
     # Store this chat turn as a unique embedding for this user
