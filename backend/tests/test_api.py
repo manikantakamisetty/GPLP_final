@@ -211,3 +211,23 @@ def test_strict_user_a_vs_user_b_ai_and_mcp_isolation():
             sb.table("user_embeddings").delete().in_("user_email", [user_a, user_b]).execute()
         except Exception:
             pass
+
+
+def test_mcp_generate_domain_quiz_tool():
+    import asyncio
+    from app.mcp_server import generate_domain_quiz, mcp
+
+    tool_names = [t.name for t in asyncio.run(mcp.list_tools())]
+    assert "generate_domain_quiz" in tool_names
+
+    quiz = generate_domain_quiz(
+        domain="Web Development",
+        language="Python",
+        topic="DSA",
+        difficulty="moderate",
+    )
+    assert isinstance(quiz.get("question"), str) and len(quiz["question"]) > 0
+    assert isinstance(quiz.get("options"), list) and len(quiz["options"]) >= 2
+    assert isinstance(quiz.get("correct_index"), int)
+    assert quiz["difficulty"] == "moderate"
+    assert quiz["credits"] == 10

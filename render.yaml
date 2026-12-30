@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: placementpro
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY2
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: OPENROUTER_EMBED_MODEL
+        value: nvidia/nemotron-3.5-embed-8b:free
+      - key: CORS_ORIGINS
+        value: https://placementpro.onrender.com

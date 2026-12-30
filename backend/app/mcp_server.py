@@ -1,6 +1,7 @@
 """MCP Server exposing PlacementPro RAG and career tools via MCPServer."""
 
 from mcp.server.mcpserver import MCPServer
+from app.services.ai_generator import generate_quiz_question
 from app.services.rag import ingest_document, query_rag
 from app.services.user_context import get_user_full_context
 from app.services.web_search import search_web
@@ -74,3 +75,19 @@ def web_search(query: str, max_results: int = 5) -> list[dict]:
 def get_user_career_context(user_email: str) -> dict:
     """Fetch isolated profile, roadmap, schedule, checklists, courses, openings, requests, quiz, and projects for a single user."""
     return get_user_full_context(user_email=user_email)
+
+
+@mcp.tool()
+def generate_domain_quiz(
+    domain: str = "Web Development",
+    language: str = "Python",
+    topic: str = "Basic Coding",
+    difficulty: str = "easy",
+) -> dict:
+    """Generate a domain-specific multiple-choice practice quiz question with difficulty-weighted credits."""
+    return generate_quiz_question(
+        domain=domain,
+        language=language,
+        topic=topic,
+        difficulty=difficulty,
+    )
